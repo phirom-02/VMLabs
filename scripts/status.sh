@@ -45,7 +45,13 @@ if [[ "${1:-}" == "--wait" ]]; then
   SECONDS=0
 
   while ((SECONDS < TIMEOUT)); do
-    if [[ ! -f "$PIDFILE" ]] || ! kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
+    # `vm display` backgrounds QEMU, so give it a moment to write the pidfile
+    if [[ ! -s "$PIDFILE" ]] && ((SECONDS < 5)); then
+      sleep 1
+      continue
+    fi
+
+    if [[ ! -s "$PIDFILE" ]] || ! kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
       printf "\r\033[K%b%s failed to start (process exited).%b\n" "$RED" "$VM_NAME" "$RESET" >&2
       exit 1
     fi
@@ -63,6 +69,27 @@ if [[ "${1:-}" == "--wait" ]]; then
 
   printf "\r\033[K%bTimed out waiting for %s after %ss.%b\n" "$RED" "$VM_NAME" "$TIMEOUT" "$RESET" >&2
   exit 1
+fi
+
+if [[ "${1:-}" == "--wait-exit" ]]; then
+  VM_NAME="$2"
+  PID="$3"
+  TIMEOUT="${4:-60}"
+  SECONDS=0
+
+  while kill -0 "$PID" 2>/dev/null; do
+    if ((SECONDS >= TIMEOUT)); then
+      printf "\r\033[K%bTimed out waiting for %s to power off after %ss.%b\n" "$RED" "$VM_NAME" "$TIMEOUT" "$RESET" >&2
+      exit 1
+    fi
+
+    printf "\r\033[K%s %bSTOPPING%b... (%ss/%ss)" \
+      "$VM_NAME" "$YELLOW" "$RESET" "$SECONDS" "$TIMEOUT"
+    sleep 1
+  done
+
+  printf "\r\033[K%s %bSTOPPED%b (powered off in %ss)\n" "$VM_NAME" "$DIM" "$RESET" "$SECONDS"
+  exit 0
 fi
 
 VM_NAME="$1"

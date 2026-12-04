@@ -102,7 +102,7 @@ vm() {
       )
       ;;
 
-    start)
+    start|display|stop|restart)
       local wait_flag=0 timeout="" target=""
       shift
       while (( $# > 0 )); do
@@ -119,7 +119,7 @@ vm() {
         shift
       done
 
-      local -a make_args=( -C "$VMLABS_DIR" --no-print-directory start )
+      local -a make_args=( -C "$VMLABS_DIR" --no-print-directory "$cmd" )
       [[ -n "$target" ]] && make_args+=( INSTANCE="$target" )
       (( wait_flag )) && make_args+=( WAIT=1 )
       [[ -n "$timeout" ]] && make_args+=( WAIT_TIMEOUT="$timeout" )
@@ -127,7 +127,7 @@ vm() {
       make "${make_args[@]}"
       ;;
 
-    display|check|stop|restart|console|backup)
+    check|console|backup)
       local target="${2:-}"
       if [[ -n "$target" ]]; then
         make -C "$VMLABS_DIR" --no-print-directory "$cmd" INSTANCE="$target"
@@ -142,17 +142,17 @@ vm() {
       echo "Usage: vm <command> [options] [instance]"
       echo ""
       echo "Commands:"
-      echo "  use [instance]                    Set or show the default VM instance"
-      echo "  list                              List all configured instances"
-      echo "  status [-w] [-n sec] [instance]   Show status (-w to watch live)"
-      echo "  check [instance]                  Validate profile, disk, and KVM"
-      echo "  start [-aw] [-t sec] [instance]   Start headless (-aw to wait until running)"
-      echo "  display [instance]                Start with a graphical display window"
-      echo "  console [instance]                Connect to the VM via SSH"
-      echo "  stop [instance]                   Gracefully shut down via SSH"
-      echo "  restart [instance]                Stop and restart the VM"
-      echo "  backup [instance]                 Create a qcow2 backup (VM must be stopped)"
-      echo "  help                              Show this help message"
+      echo "  use [instance]                      Set or show the default VM instance"
+      echo "  list                                List all configured instances"
+      echo "  status [-w] [-n sec] [instance]     Show status (-w to watch live)"
+      echo "  check [instance]                    Validate profile, disk, KVM, and ports"
+      echo "  start [-aw] [-t sec] [instance]     Start headless (-aw to wait until running)"
+      echo "  display [-aw] [-t sec] [instance]   Start with a graphical display window"
+      echo "  console [instance]                  Connect to the VM via SSH"
+      echo "  stop [-aw] [-t sec] [instance]      Gracefully shut down via SSH (-aw to wait until off)"
+      echo "  restart [-aw] [-t sec] [instance]   Stop, wait for power-off, then start again"
+      echo "  backup [instance]                   Create a timestamped qcow2 backup (VM must be stopped)"
+      echo "  help                                Show this help message"
       ;;
 
     *)
@@ -173,13 +173,13 @@ _vm() {
     'use:Set or show the default VM instance'
     'list:List all configured instances'
     'status:Show VM status (-w to watch live)'
-    'check:Validate profile, disk, and KVM'
+    'check:Validate profile, disk, KVM, and ports'
     'start:Start VM headless (-aw to await boot)'
     'display:Start VM with display window'
     'console:Connect to the VM via SSH'
-    'stop:Gracefully shut down the VM'
-    'restart:Stop and restart the VM'
-    'backup:Create a qcow2 backup'
+    'stop:Gracefully shut down the VM (-aw to await power-off)'
+    'restart:Stop, wait for power-off, then start'
+    'backup:Create a timestamped qcow2 backup'
     'help:Show usage help'
   )
 
@@ -197,12 +197,17 @@ _vm() {
       _describe -t flags 'status options' flags
       _describe -t instances 'vm instances' instances
       ;;
-    start)
+    start|display|restart)
       flags=( '-aw:Wait until SSH is ready' '--await:Wait until SSH is ready' '-t:Timeout in seconds' '--timeout:Timeout in seconds' )
-      _describe -t flags 'start options' flags
+      _describe -t flags "$subcmd options" flags
       _describe -t instances 'vm instances' instances
       ;;
-    use|check|display|console|stop|restart|backup)
+    stop)
+      flags=( '-aw:Wait until the VM powers off' '--await:Wait until the VM powers off' '-t:Timeout in seconds' '--timeout:Timeout in seconds' )
+      _describe -t flags 'stop options' flags
+      _describe -t instances 'vm instances' instances
+      ;;
+    use|check|console|backup)
       _describe -t instances 'vm instances' instances
       ;;
   esac

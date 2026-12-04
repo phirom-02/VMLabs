@@ -8,8 +8,10 @@ A lightweight, declarative multi-instance KVM/QEMU virtual machine manager built
 - **Headless & Display Modes:** Launch VMs silently in the background (`vm start`) or with a graphical window (`vm display`).
 - **Default Profile Switching:** Set an active default VM with `vm use <instance>` and override it per command when needed.
 - **Interactive SSH User Prompting:** Confirm or override the SSH user at boot (defaulting to `DEFAULT_SSH_USER`), then reuse it automatically for `console`, `stop`, and `restart`.
-- **Live 5-State Status Table:** Color-coded status output distinguishing `BOOTING`, `RUNNING`, `STOPPING`, `STOPPED`, and `CRASHED` via PID tracking and SSH banner checks.
-- **Loopback-Only Port Forwarding:** Binds forwarded SSH and HTTP ports strictly to `127.0.0.1` so guest services are not exposed on your LAN.
+- **Live 5-State Status Table:** Color-coded status output distinguishing `BOOTING`, `RUNNING`, `STOPPING`, `STOPPED`, and `CRASHED` via PID tracking and SSH banner checks, with an optional live watch mode (`vm status -w`).
+- **Await Boot & Shutdown:** `-aw` blocks until the guest SSH daemon answers (`start`, `display`) or until QEMU has exited (`stop`), and `restart` always waits for a clean power-off before booting again.
+- **Loopback-Only Port Forwarding:** Binds forwarded SSH and HTTP ports strictly to `127.0.0.1` so guest services are not exposed on your LAN. `vm check`/`vm start` refuse to boot when a port is already taken.
+- **Host CPU Passthrough:** Guests run with `-cpu host` by default, so images that require `x86-64-v2` or newer (RHEL 9, Amazon Linux 2023, MongoDB 5+) work out of the box.
 - **Portable & Self-Contained:** Auto-detects the clone directory, includes Zsh tab completion, and ships with idempotent `install.sh` and `uninstall.sh` scripts.
 
 ## Directory Structure
@@ -67,7 +69,7 @@ newgrp kvm
 Clone the repository anywhere on your machine and run `install.sh`:
 
 ```bash
-git clone [https://github.com/](https://github.com/)<your-username>/VMLabs.git ~/VMLabs
+git clone https://github.com/<your-username>/VMLabs.git ~/VMLabs
 cd ~/VMLabs
 ./install.sh
 source ~/.zshrc
@@ -92,7 +94,10 @@ source ~/.zshrc
    SSH_PORT         := 2222
    HTTP_PORT        := 8080
    NETWORK_MODEL    := virtio-net-pci
+   # CPU_MODEL      := host           # optional; defaults to host passthrough
    ```
+
+   Give every instance its own `SSH_PORT` and `HTTP_PORT` if you want to run them at the same time. Starting a VM whose ports are already bound fails with a clear error from `vm check`.
 
 3. **Create a `qcow2` disk image** (if you do not already have one):
    ```bash
@@ -116,15 +121,17 @@ Once a default is set, `[instance]` is optional for all commands. Pass another i
 | :--- | :--- |
 | `vm use [instance]` | Set or display the default VM instance |
 | `vm list` | List all configured instances in `instances/` |
-| `vm status [instance]` | Show status table (all instances if omitted) |
-| `vm check [instance]` | Validate profile, disk image, QEMU binary, and `/dev/kvm` |
-| `vm start [instance]` | Start the VM headless in the background |
-| `vm display [instance]` | Start the VM with a graphical display window |
+| `vm status [-w] [-n sec] [instance]` | Show status table (all instances if omitted); `-w` refreshes live every `-n` seconds (default 2) |
+| `vm check [instance]` | Validate profile, disk image, QEMU binary, `/dev/kvm`, and that `SSH_PORT`/`HTTP_PORT` are free |
+| `vm start [-aw] [-t sec] [instance]` | Start the VM headless in the background; `-aw` waits until SSH is ready |
+| `vm display [-aw] [-t sec] [instance]` | Start the VM with a graphical display window; `-aw` waits until SSH is ready |
 | `vm console [instance]` | Connect to the VM via SSH (`127.0.0.1:SSH_PORT`) |
-| `vm stop [instance]` | Gracefully shut down the VM via SSH |
-| `vm restart [instance]` | Stop and restart the VM (reuses the active SSH user) |
-| `vm backup [instance]` | Create a `qcow2` backup in `backups/` (VM must be stopped) |
+| `vm stop [-aw] [-t sec] [instance]` | Gracefully shut down the VM via SSH; `-aw` waits until QEMU exits |
+| `vm restart [-aw] [-t sec] [instance]` | Shut down, wait for power-off, then start again (reuses the active SSH user) |
+| `vm backup [instance]` | Create a timestamped `qcow2` backup in `backups/` (VM must be stopped) |
 | `vmlab` | Alias to `cd` into the VMLabs directory |
+
+`-aw` / `--await` blocks until the target state is reached and `-t` / `--timeout` sets the limit in seconds (default 60). When invoking `make` directly, use `WAIT=1` and `WAIT_TIMEOUT=<sec>`.
 
 ### Status Table
 
@@ -159,7 +166,7 @@ make start INSTANCE=debian-lab SSH_USER=admin
 
 ## Guest Setup for Graceful Shutdown (`vm stop`)
 
-`vm stop` runs `sudo /usr/sbin/shutdown -h now` over non-interactive SSH. Inside your guest VM, allow passwordless shutdown for your user:
+`vm stop` runs `sudo /usr/sbin/shutdown -h now` over non-interactive SSH. The SSH connection dropping mid-shutdown is expected and is not reported as an error. Inside your guest VM, allow passwordless shutdown for your user:
 
 ```bash
 echo "<user> ALL=(ALL) NOPASSWD: /usr/sbin/shutdown" | sudo tee /etc/sudoers.d/<user>-shutdown
