@@ -33,7 +33,7 @@ KVM_FLAGS = \
 # Targets
 # ==========================================
 
-.PHONY: all list check start display stop restart status console backup remove
+.PHONY: all list check start display stop restart status console backup clone remove
 
 all: check start
 
@@ -168,6 +168,10 @@ backup:
 	$(QEMU_IMG) convert -p -O qcow2 \
 		"$(DISK_PATH)" \
 		"$(PROJECT_DIR)/backups/$(VM_NAME)-backup.qcow2"
+
+# Clone an instance (requires stopped VM): make clone [INSTANCE=<source>] NEW=<name>
+clone:
+	@QEMU_IMG="$(QEMU_IMG)" "$(PROJECT_DIR)/scripts/clone.sh" "$(INSTANCE)" "$(NEW)" "$(VM_NAME)" "$(DISK)"
 
 # Remove an instance (never falls back to the default instance)
 remove:

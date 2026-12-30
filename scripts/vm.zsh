@@ -136,6 +136,17 @@ vm() {
       fi
       ;;
 
+    clone)
+      case $# in
+        2) make -C "$VMLABS_DIR" --no-print-directory clone NEW="$2" ;;
+        3) make -C "$VMLABS_DIR" --no-print-directory clone INSTANCE="$2" NEW="$3" ;;
+        *)
+          echo "Usage: vm clone [source] <new>" >&2
+          return 1
+          ;;
+      esac
+      ;;
+
     remove)
       local keep_disk=0 target=""
       shift
@@ -181,6 +192,7 @@ vm() {
       echo "  stop [instance]                   Gracefully shut down via SSH"
       echo "  restart [instance]                Stop and restart the VM"
       echo "  backup [instance]                 Create a qcow2 backup (VM must be stopped)"
+      echo "  clone [source] <new>              Copy an instance (default if source is omitted)"
       echo "  remove [--keep-disk] <instance>   Delete the profile and disk (asks to confirm)"
       echo "  help                              Show this help message"
       ;;
@@ -210,6 +222,7 @@ _vm() {
     'stop:Gracefully shut down the VM'
     'restart:Stop and restart the VM'
     'backup:Create a qcow2 backup'
+    'clone:Copy an instance under a new name'
     'remove:Delete an instance and its disk'
     'help:Show usage help'
   )
@@ -232,6 +245,9 @@ _vm() {
       flags=( '-aw:Wait until SSH is ready' '--await:Wait until SSH is ready' '-t:Timeout in seconds' '--timeout:Timeout in seconds' )
       _describe -t flags 'start options' flags
       _describe -t instances 'vm instances' instances
+      ;;
+    clone)
+      (( CURRENT == 3 )) && _describe -t instances 'source instance' instances
       ;;
     remove)
       flags=( '--keep-disk:Keep the disk image' )
