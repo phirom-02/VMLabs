@@ -98,7 +98,7 @@ if [[ "${1:-}" == "--wait" ]]; then
   exit 1
 fi
 
-VM_NAME="$1"
+VM_NAME="${1:--}"
 PIDFILE="$2"
 STOPPING_FILE="$3"
 SSH_PORT="$4"
