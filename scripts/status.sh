@@ -13,9 +13,42 @@ else
   BOLD='' GREEN='' YELLOW='' RED='' DIM='' RESET=''
 fi
 
-print_header() {
-  printf "%b%-16s %-10s %-8s %s%b\n" "$BOLD" "INSTANCE" "STATUS" "PID" "SSH" "$RESET"
-  printf "%b%-16s %-10s %-8s %s%b\n" "$DIM" "----------------" "----------" "--------" "----------------" "$RESET"
+# Read tab-separated rows (instance, status, pid, ssh) from stdin and print them
+# as a table, sizing each column to its longest value
+print_table() {
+  local -a rows=() cells=() widths=(0 0 0 0)
+  local header=$'INSTANCE\tSTATUS\tPID\tSSH'
+  local row i color rule
+
+  mapfile -t rows
+  for row in "$header" "${rows[@]}"; do
+    IFS=$'\t' read -r -a cells <<<"$row"
+    for i in "${!widths[@]}"; do
+      ((${#cells[i]} <= widths[i])) || widths[i]=${#cells[i]}
+    done
+  done
+
+  IFS=$'\t' read -r -a cells <<<"$header"
+  printf "%b%-*s  %-*s  %-*s  %s%b\n" "$BOLD" "${widths[0]}" "${cells[0]}" \
+    "${widths[1]}" "${cells[1]}" "${widths[2]}" "${cells[2]}" "${cells[3]}" "$RESET"
+
+  for i in "${!widths[@]}"; do
+    printf -v rule '%*s' "${widths[i]}" ''
+    cells[i]="${rule// /-}"
+  done
+  printf "%b%s  %s  %s  %s%b\n" "$DIM" "${cells[@]}" "$RESET"
+
+  for row in "${rows[@]}"; do
+    IFS=$'\t' read -r -a cells <<<"$row"
+    case "${cells[1]}" in
+      RUNNING) color="$GREEN" ;;
+      BOOTING | STOPPING) color="$YELLOW" ;;
+      CRASHED) color="$RED" ;;
+      *) color="$DIM" ;;
+    esac
+    printf "%-*s  %b%-*s%b  %-*s  %s\n" "${widths[0]}" "${cells[0]}" \
+      "$color" "${widths[1]}" "${cells[1]}" "$RESET" "${widths[2]}" "${cells[2]}" "${cells[3]}"
+  done
 }
 
 is_ssh_ready() {
@@ -23,17 +56,17 @@ is_ssh_ready() {
   timeout 1 bash -c "exec 3<>/dev/tcp/127.0.0.1/${port} && IFS= read -r -n 4 banner <&3 && [[ \"\$banner\" == \"SSH-\" ]]" 2>/dev/null
 }
 
+# RAW=1 prints the bare row, so rows of several VMs can be combined with --table
 print_row() {
-  local color="$1"
-  local label="$2"
-  local pid="${3:--}"
-  local ssh_info="${4:--}"
-
-  printf "%-16s %b%-10s%b %-8s %s\n" "$VM_NAME" "$color" "$label" "$RESET" "$pid" "$ssh_info"
+  if [[ "${RAW:-0}" == "1" ]]; then
+    printf '%s\t%s\t%s\t%s\n' "$VM_NAME" "$1" "$2" "$3"
+  else
+    printf '%s\t%s\t%s\t%s\n' "$VM_NAME" "$1" "$2" "$3" | print_table
+  fi
 }
 
-if [[ "${1:-}" == "--header" ]]; then
-  print_header
+if [[ "${1:-}" == "--table" ]]; then
+  print_table
   exit 0
 fi
 
@@ -70,32 +103,28 @@ PIDFILE="$2"
 STOPPING_FILE="$3"
 SSH_PORT="$4"
 
-if [[ "${NO_HEADER:-0}" != "1" ]]; then
-  print_header
-fi
-
 if [[ -f "$PIDFILE" ]]; then
   PID="$(cat "$PIDFILE")"
   if kill -0 "$PID" 2>/dev/null; then
     if [[ -f "$STOPPING_FILE" ]]; then
-      print_row "$YELLOW" "STOPPING" "$PID" "-"
+      print_row "STOPPING" "$PID" "-"
     elif is_ssh_ready "$SSH_PORT"; then
-      print_row "$GREEN" "RUNNING" "$PID" "127.0.0.1:${SSH_PORT}"
+      print_row "RUNNING" "$PID" "127.0.0.1:${SSH_PORT}"
     else
-      print_row "$YELLOW" "BOOTING" "$PID" "-"
+      print_row "BOOTING" "$PID" "-"
     fi
     exit 0
   else
     rm -f "$PIDFILE"
     if [[ -f "$STOPPING_FILE" ]]; then
       rm -f "$STOPPING_FILE"
-      print_row "$DIM" "STOPPED" "-" "-"
+      print_row "STOPPED" "-" "-"
     else
-      print_row "$RED" "CRASHED" "-" "stale PID ${PID} cleaned"
+      print_row "CRASHED" "-" "stale PID ${PID} cleaned"
     fi
     exit 0
   fi
 fi
 
 rm -f "$STOPPING_FILE"
-print_row "$DIM" "STOPPED" "-" "-"
+print_row "STOPPED" "-" "-"

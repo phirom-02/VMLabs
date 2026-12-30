@@ -62,12 +62,11 @@ vm() {
             return 0
           fi
 
-          "$VMLABS_DIR/scripts/status.sh" --header
           local f name
           for f in "${files[@]}"; do
             name="${f:t:r}"
-            make -C "$VMLABS_DIR" --no-print-directory status INSTANCE="$name" NO_HEADER=1
-          done
+            make -C "$VMLABS_DIR" --no-print-directory status INSTANCE="$name" RAW=1
+          done | "$VMLABS_DIR/scripts/status.sh" --table
         fi
         return 0
       fi
@@ -75,7 +74,7 @@ vm() {
       # Live polling loop in a subshell so Ctrl+C exits cleanly without altering shell traps
       (
         trap 'exit 0' INT
-        local out f name row
+        local out f name
         local -a files
         while true; do
           if [[ -n "$target" ]]; then
@@ -85,12 +84,12 @@ vm() {
             if (( ${#files} == 0 )); then
               out="No VM instances found in $VMLABS_DIR/instances/"
             else
-              out="$(FORCE_COLOR=1 "$VMLABS_DIR/scripts/status.sh" --header)"
-              for f in "${files[@]}"; do
-                name="${f:t:r}"
-                row="$(make -C "$VMLABS_DIR" --no-print-directory status INSTANCE="$name" NO_HEADER=1 FORCE_COLOR=1)"
-                out+=$'\n'"$row"
-              done
+              out="$(
+                for f in "${files[@]}"; do
+                  name="${f:t:r}"
+                  make -C "$VMLABS_DIR" --no-print-directory status INSTANCE="$name" RAW=1
+                done | FORCE_COLOR=1 "$VMLABS_DIR/scripts/status.sh" --table
+              )"
             fi
           fi
 
