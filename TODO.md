@@ -5,9 +5,9 @@ Roadmap and planned improvements for **VMLabs**.
 ## Bash Shell Support
 
 ### CLI & Completion
-- [ ] Create `scripts/vm.bash` with dynamic `VMLABS_DIR` detection (`BASH_SOURCE[0]`)
-- [ ] Port the `vm()` function from Zsh syntax to Bash (`printf`, `nullglob`, `basename`)
-- [ ] Implement Bash tab-completion using `complete -F _vm vm` (`COMP_CWORD`, `COMPREPLY`, `compgen -W`)
+- [x] Create `scripts/vm.bash` with dynamic `VMLABS_DIR` detection (`BASH_SOURCE[0]`)
+- [x] Port the `vm()` function from Zsh syntax to Bash (`printf`, `nullglob`, `basename`)
+- [x] Implement Bash tab-completion using `complete -F _vm vm` (`COMP_CWORD`, `COMPREPLY`, `compgen -W`)
 
 ### Install & Uninstall
 - [ ] Update `install.sh` to detect Bash/Zsh (or accept a `--shell` flag) and target `~/.bashrc`
@@ -15,7 +15,7 @@ Roadmap and planned improvements for **VMLabs**.
 - [ ] Update `uninstall.sh` to clean VMLabs marker blocks from both `~/.bashrc` and `~/.zshrc`
 
 ### Testing & Docs
-- [ ] Test `vm` commands and tab-completion in a clean Bash session (`bash --norc`)
+- [x] Test `vm` commands and tab-completion in a clean Bash session (`bash --norc`)
 - [ ] Update `README.md` with Bash prerequisites, directory structure, and `source ~/.bashrc` instructions
 
 ## Future Enhancements
