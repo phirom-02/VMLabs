@@ -21,6 +21,7 @@ USER_FILE := $(PID_DIR)/$(VM_NAME).user
 
 KVM_FLAGS = \
 	-name $(VM_NAME) \
+	-cpu host \
 	-m $(RAM) \
 	-smp $(CPUS) \
 	-drive file=$(DISK_PATH),format=qcow2 \
