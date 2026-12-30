@@ -70,7 +70,8 @@ fi
 if [[ -z "$keep_reason" ]]; then
   rm -f -- "$DISK"
 fi
-rm -f -- "$PIDFILE" "run/${VM_NAME}.user" "run/${VM_NAME}.stopping" "$PROFILE"
+rm -f -- "$PIDFILE" "run/${VM_NAME}.user" "run/${VM_NAME}.stopping" \
+  "run/${VM_NAME}.monitor" "$PROFILE"
 echo "Removed instance: $INSTANCE"
 
 if [[ -f .default && "$(cat .default)" == "$INSTANCE" ]]; then

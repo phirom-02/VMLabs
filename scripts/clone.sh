@@ -12,10 +12,7 @@ QEMU_IMG="${QEMU_IMG:-qemu-img}"
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 unset MAKEFLAGS MAKELEVEL MFLAGS
 
-die() {
-  echo "$1" >&2
-  exit 1
-}
+. scripts/lib.sh
 
 PROFILE="instances/${SOURCE}.mk"
 PIDFILE="run/${VM_NAME}.pid"
@@ -24,39 +21,14 @@ NEW_DISK="disks/${NEW}.qcow2"
 
 [[ -n "$SOURCE" ]] || die "No default instance set. Run: vm clone <source> <new>"
 [[ "$SOURCE" != */* && -f "$PROFILE" ]] || die "Instance not found: $SOURCE"
-[[ "$NEW" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] ||
-  die "Invalid name: '$NEW' (use letters, digits, '.', '_' and '-')"
-[[ ! -e "$NEW_PROFILE" ]] || die "Instance already exists: $NEW"
-[[ ! -e "$NEW_DISK" ]] || die "Disk already exists: $NEW_DISK"
+check_new_name "$NEW"
 [[ -n "$DISK" && -f "$DISK" ]] || die "Disk not found: ${DISK:-(none)}"
 
 if [[ -f "$PIDFILE" ]] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
   die "$VM_NAME is running. Stop it first with: vm stop $SOURCE"
 fi
 
-# Collect the names and ports every profile already uses, evaluated by make
-used_ports=" "
-src_ssh="" src_http=""
-for f in instances/*.mk; do
-  values="$(printf 'include %s\nprint:\n\t@echo "$(VM_NAME)|$(SSH_PORT)|$(HTTP_PORT)"\n' "$f" |
-    make -s -f - print)" || die "Cannot read $f. Nothing cloned."
-  IFS='|' read -r name ssh http <<<"$values"
-  [[ "$name" != "$NEW" ]] || die "VM_NAME '$NEW' is already used by $f"
-  used_ports+="$ssh $http "
-  if [[ "$f" == "$PROFILE" ]]; then
-    src_ssh="$ssh" src_http="$http"
-  fi
-done
-
-# Next port after $1 that no profile claims and nothing is listening on
-next_port() {
-  local port=$(($1 + 1))
-  while [[ "$used_ports" == *" $port "* ]] ||
-    (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; do
-    port=$((port + 1))
-  done
-  echo "$port"
-}
+read_profiles "$NEW" "$PROFILE"
 
 ssh_port="$(next_port "${src_ssh:-2221}")"
 used_ports+="$ssh_port "

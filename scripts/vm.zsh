@@ -135,6 +135,10 @@ vm() {
       fi
       ;;
 
+    install)
+      "$VMLABS_DIR/scripts/create.sh" "${@:2}"
+      ;;
+
     clone)
       case $# in
         2) make -C "$VMLABS_DIR" --no-print-directory clone NEW="$2" ;;
@@ -188,9 +192,10 @@ vm() {
       echo "  start [-aw] [-t sec] [instance]   Start headless (-aw to wait until running)"
       echo "  display [instance]                Start with a graphical display window"
       echo "  console [instance]                Connect to the VM via SSH"
-      echo "  stop [instance]                   Gracefully shut down via SSH"
+      echo "  stop [instance]                   Gracefully shut down the VM"
       echo "  restart [instance]                Stop and restart the VM"
       echo "  backup [instance]                 Create a qcow2 backup (VM must be stopped)"
+      echo "  install <new> [iso]               Create a VM and boot its installer (-h for options)"
       echo "  clone [source] <new>              Copy an instance (default if source is omitted)"
       echo "  remove [--keep-disk] <instance>   Delete the profile and disk (asks to confirm)"
       echo "  help                              Show this help message"
@@ -221,6 +226,7 @@ _vm() {
     'stop:Gracefully shut down the VM'
     'restart:Stop and restart the VM'
     'backup:Create a qcow2 backup'
+    'install:Create a VM and boot it from an ISO'
     'clone:Copy an instance under a new name'
     'remove:Delete an instance and its disk'
     'help:Show usage help'
@@ -244,6 +250,12 @@ _vm() {
       flags=( '-aw:Wait until SSH is ready' '--await:Wait until SSH is ready' '-t:Timeout in seconds' '--timeout:Timeout in seconds' )
       _describe -t flags 'start options' flags
       _describe -t instances 'vm instances' instances
+      ;;
+    install)
+      flags=( '--size:Disk size' '--ram:Memory in MB' '--cpus:Number of CPUs' '--user:SSH user' )
+      local -a isos=( "$VMLABS_DIR"/iso/*.iso(N:t) )
+      _describe -t flags 'install options' flags
+      (( CURRENT > 3 )) && _describe -t isos 'installer ISOs' isos
       ;;
     clone)
       (( CURRENT == 3 )) && _describe -t instances 'source instance' instances

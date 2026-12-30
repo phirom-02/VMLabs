@@ -22,7 +22,7 @@ shopt -u nullglob
 
 # Dependency check
 MISSING=()
-for cmd in qemu-system-x86_64 qemu-img make ssh zsh; do
+for cmd in qemu-system-x86_64 qemu-img make ssh socat zsh; do
   command -v "$cmd" >/dev/null 2>&1 || MISSING+=("$cmd")
 done
 

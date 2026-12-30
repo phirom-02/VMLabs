@@ -20,6 +20,6 @@ Roadmap and planned improvements for **VMLabs**.
 
 ## Future Enhancements
 
-- [ ] Add `vm install` target to create a `qcow2` disk and boot a new VM from an ISO with display
-- [ ] Support graceful ACPI shutdown via QEMU monitor socket (`system_powerdown`) without requiring SSH/`sudo`
-- [ ] Replace `sleep 5` in `restart` with a PID exit wait loop
+- [x] Add `vm install` target to create a `qcow2` disk and boot a new VM from an ISO with display
+- [x] Support graceful ACPI shutdown via QEMU monitor socket (`system_powerdown`) without requiring SSH/`sudo`
+- [x] Replace `sleep 5` in `restart` with a PID exit wait loop
