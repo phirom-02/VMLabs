@@ -1,5 +1,6 @@
 # Runtime state
-run/
+run/*
+!run/.gitkeep
 .defaultalias
 .default
 
@@ -7,7 +8,8 @@ run/
 # Large disk and ISO binaries
 disks/*.qcow2
 iso/*.iso
-backups/
+backups/*
+!backups/.gitkeep
 
 # Personal VM profiles (keep *.example tracked)
 instances/*.mk
