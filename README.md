@@ -10,7 +10,7 @@ A lightweight, declarative multi-instance KVM/QEMU virtual machine manager built
 - **Interactive SSH User Prompting:** Confirm or override the SSH user at boot (defaulting to `DEFAULT_SSH_USER`), then reuse it automatically for `console`, `stop`, and `restart`.
 - **Live 5-State Status Table:** Color-coded status output distinguishing `BOOTING`, `RUNNING`, `STOPPING`, `STOPPED`, and `CRASHED` via PID tracking and SSH banner checks.
 - **Loopback-Only Port Forwarding:** Binds forwarded SSH and HTTP ports strictly to `127.0.0.1` so guest services are not exposed on your LAN.
-- **Portable & Self-Contained:** Auto-detects the clone directory, includes Zsh tab completion, and ships with idempotent `install.sh` and `uninstall.sh` scripts.
+- **Portable & Self-Contained:** Auto-detects the clone directory, includes Bash and Zsh tab completion, and ships with idempotent `install.sh` and `uninstall.sh` scripts.
 
 ## Directory Structure
 
@@ -22,6 +22,7 @@ VMLabs/
 ├── instances/
 │   └── debian-lab.mk.example       # Template VM profile
 ├── scripts/
+│   ├── vm.bash                     # Bash CLI wrapper and tab completion
 │   ├── vm.zsh                      # Zsh CLI wrapper and tab completion
 │   ├── clone.sh                    # Instance cloning with port assignment
 │   ├── create.sh                   # New instance from an installer ISO
@@ -41,23 +42,23 @@ VMLabs/
 - `make`
 - `openssh-client`
 - `socat`
-- `zsh`
+- Bash 4+ or Zsh
 
 Install dependencies for your distribution:
 
 **Debian / Ubuntu**
 ```bash
-sudo apt update && sudo apt install -y qemu-system-x86 qemu-utils make openssh-client socat zsh
+sudo apt update && sudo apt install -y qemu-system-x86 qemu-utils make openssh-client socat
 ```
 
 **Fedora**
 ```bash
-sudo dnf install -y qemu-system-x86 qemu-img make openssh-clients socat zsh
+sudo dnf install -y qemu-system-x86 qemu-img make openssh-clients socat
 ```
 
 **Arch Linux**
 ```bash
-sudo pacman -S qemu-full make openssh socat zsh
+sudo pacman -S qemu-full make openssh socat
 ```
 
 Make sure your user has permission to access `/dev/kvm`:
@@ -72,13 +73,23 @@ newgrp kvm
 Clone the repository anywhere on your machine and run `install.sh`:
 
 ```bash
-git clone [https://github.com/](https://github.com/)<your-username>/VMLabs.git ~/VMLabs
+git clone https://github.com/<your-username>/VMLabs.git ~/VMLabs
 cd ~/VMLabs
 ./install.sh
-source ~/.zshrc
 ```
 
-`install.sh` creates the required runtime directories, sets executable permissions on `scripts/*.sh`, checks for missing dependencies, and adds a marked block to your `~/.zshrc`.
+`install.sh` creates the required runtime directories, sets executable permissions on `scripts/*.sh`, checks for missing dependencies, and adds a marked block to the startup file of your login shell (`~/.bashrc` or `~/.zshrc`). To choose the shell yourself:
+
+```bash
+./install.sh --shell bash    # or zsh, or both
+```
+
+Then open a new terminal, or reload the file:
+
+```bash
+source ~/.bashrc    # Bash
+source ~/.zshrc     # Zsh
+```
 
 ## Creating an Instance
 
@@ -86,7 +97,7 @@ source ~/.zshrc
 
 Put an ISO in `iso/`, then:
 
-```zsh
+```bash
 vm install debian-lab
 vm install --size 40G --ram 4096 --cpus 4 --user admin debian-lab debian-13.iso
 ```
@@ -123,7 +134,7 @@ Installers usually ignore `vm stop`. To cancel an install, close the display win
 
 ### Set a Default Instance
 
-```zsh
+```bash
 vm use debian-lab    # saves default instance to .default
 vm use               # shows current default instance
 ```
@@ -203,13 +214,14 @@ ssh-copy-id -p 2222 <user>@127.0.0.1
 
 ## Uninstall
 
-Remove the VMLabs block from `~/.zshrc` without touching your disks, ISOs, or instance profiles:
+Remove the VMLabs block from `~/.bashrc` and `~/.zshrc` without touching your disks, ISOs, or instance profiles:
 
 ```bash
 cd ~/VMLabs
 ./uninstall.sh
-source ~/.zshrc
 ```
+
+Open a new terminal for the change to take effect.
 
 ## License
 
