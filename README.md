@@ -23,6 +23,7 @@ VMLabs/
 │   └── debian-lab.mk.example       # Template VM profile
 ├── scripts/
 │   ├── vm.zsh                      # Zsh CLI wrapper and tab completion
+│   ├── remove.sh                   # Instance removal with confirmation
 │   └── status.sh                   # Color-coded 5-state status table
 ├── disks/                          # qcow2 disk images (gitignored)
 ├── iso/                            # OS installation ISOs (gitignored)
@@ -108,7 +109,7 @@ vm use debian-lab    # saves default instance to .default
 vm use               # shows current default instance
 ```
 
-Once a default is set, `[instance]` is optional for all commands. Pass another instance name at any time for a one-off override (for example, `vm start ubuntu-test`).
+Once a default is set, `[instance]` is optional for all commands except `vm remove`. Pass another instance name at any time for a one-off override (for example, `vm start ubuntu-test`).
 
 ### CLI Reference
 
@@ -124,6 +125,7 @@ Once a default is set, `[instance]` is optional for all commands. Pass another i
 | `vm stop [instance]` | Gracefully shut down the VM via SSH |
 | `vm restart [instance]` | Stop and restart the VM (reuses the active SSH user) |
 | `vm backup [instance]` | Create a `qcow2` backup in `backups/` (VM must be stopped) |
+| `vm remove [--keep-disk] <instance>` | Permanently delete a stopped instance's profile and disk after confirmation (backups are kept) |
 | `vmlab` | Alias to `cd` into the VMLabs directory |
 
 ### Status Table

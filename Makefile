@@ -33,7 +33,7 @@ KVM_FLAGS = \
 # Targets
 # ==========================================
 
-.PHONY: all list check start display stop restart status console backup
+.PHONY: all list check start display stop restart status console backup remove
 
 all: check start
 
@@ -168,3 +168,8 @@ backup:
 	$(QEMU_IMG) convert -p -O qcow2 \
 		"$(DISK_PATH)" \
 		"$(PROJECT_DIR)/backups/$(VM_NAME)-backup.qcow2"
+
+# Remove an instance (never falls back to the default instance)
+remove:
+	@test "$(origin INSTANCE)" = "command line" || (echo "Specify the instance to remove" && exit 1)
+	@KEEP_DISK="$(KEEP_DISK)" "$(PROJECT_DIR)/scripts/remove.sh" "$(INSTANCE)" "$(VM_NAME)" "$(DISK)"

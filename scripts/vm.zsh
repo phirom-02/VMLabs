@@ -136,6 +136,35 @@ vm() {
       fi
       ;;
 
+    remove)
+      local keep_disk=0 target=""
+      shift
+      while (( $# > 0 )); do
+        case "$1" in
+          --keep-disk) keep_disk=1 ;;
+          -*)
+            echo "Unknown option: $1" >&2
+            return 1
+            ;;
+          *)
+            if [[ -n "$target" ]]; then
+              echo "Remove one instance at a time." >&2
+              return 1
+            fi
+            target="$1"
+            ;;
+        esac
+        shift
+      done
+
+      if [[ -z "$target" ]]; then
+        echo "Usage: vm remove [--keep-disk] <instance>" >&2
+        return 1
+      fi
+
+      make -C "$VMLABS_DIR" --no-print-directory remove INSTANCE="$target" KEEP_DISK="$keep_disk"
+      ;;
+
     help|-h|--help)
       echo "VMLabs - Multi-instance KVM/QEMU Manager"
       echo ""
@@ -152,6 +181,7 @@ vm() {
       echo "  stop [instance]                   Gracefully shut down via SSH"
       echo "  restart [instance]                Stop and restart the VM"
       echo "  backup [instance]                 Create a qcow2 backup (VM must be stopped)"
+      echo "  remove [--keep-disk] <instance>   Delete the profile and disk (asks to confirm)"
       echo "  help                              Show this help message"
       ;;
 
@@ -180,6 +210,7 @@ _vm() {
     'stop:Gracefully shut down the VM'
     'restart:Stop and restart the VM'
     'backup:Create a qcow2 backup'
+    'remove:Delete an instance and its disk'
     'help:Show usage help'
   )
 
@@ -200,6 +231,11 @@ _vm() {
     start)
       flags=( '-aw:Wait until SSH is ready' '--await:Wait until SSH is ready' '-t:Timeout in seconds' '--timeout:Timeout in seconds' )
       _describe -t flags 'start options' flags
+      _describe -t instances 'vm instances' instances
+      ;;
+    remove)
+      flags=( '--keep-disk:Keep the disk image' )
+      _describe -t flags 'remove options' flags
       _describe -t instances 'vm instances' instances
       ;;
     use|check|display|console|stop|restart|backup)
