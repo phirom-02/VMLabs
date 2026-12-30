@@ -41,7 +41,13 @@ all: check start
 list:
 	@echo "Available VM instances:"
 	@for f in $(PROJECT_DIR)/instances/*.mk; do \
-		[ -f "$$f" ] && basename "$$f" .mk; \
+		[ -f "$$f" ] || continue; \
+		name="$$(basename "$$f" .mk)"; \
+		if [ "$$name" = "$(DEFAULT_INSTANCE)" ]; then \
+			echo "- $$name (default)"; \
+		else \
+			echo "- $$name"; \
+		fi; \
 	done
 
 # Check environment and configuration

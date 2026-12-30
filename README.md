@@ -115,7 +115,7 @@ Once a default is set, `[instance]` is optional for all commands. Pass another i
 | Command | Description |
 | :--- | :--- |
 | `vm use [instance]` | Set or display the default VM instance |
-| `vm list` | List all configured instances in `instances/` |
+| `vm list` | List all configured instances in `instances/`, marking the default with `(default)` |
 | `vm status [instance]` | Show status table (all instances if omitted) |
 | `vm check [instance]` | Validate profile, disk image, QEMU binary, and `/dev/kvm` |
 | `vm start [instance]` | Start the VM headless in the background |
